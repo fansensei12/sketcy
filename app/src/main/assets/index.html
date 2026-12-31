@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Studio Gambar</title>
+<title>Sketcy</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden;display:flex;flex-direction:column;background:#24262b;color:#eee;font:14px sans-serif}
@@ -49,19 +49,53 @@ body.hide #bShow{display:block}
 #fHead{display:flex;gap:4px;align-items:center;touch-action:none;cursor:move}
 #fHead span{flex:1;padding:0 6px}
 #fImg{width:100%;display:block;border-radius:6px;background:#fff;touch-action:none}
-#place{left:50%;bottom:10px;transform:translateX(-50%);width:min(420px,92vw);padding:10px}
+#place{max-height:55%;overflow:auto;left:50%;bottom:10px;transform:translateX(-50%);width:min(420px,92vw);padding:10px}
+</style>
+<style>
+:root{--bg:#121316;--bar:#1b1c21f2;--card:#26272e;--hi:#32343d;--line:#ffffff14;--tx:#ececf1;--dim:#9a9ca8;--ac:#4c8dff}
+body{background:var(--bg);color:var(--tx);font-family:Roboto,system-ui,sans-serif}
+button,select{background:var(--card);border-radius:10px;font-weight:500}
+button:active{background:var(--hi);transform:scale(.96)}
+button.on{background:var(--ac);color:#fff}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#top{background:var(--bar);gap:2px;padding:4px 8px;justify-content:center;border:0 solid var(--line);border-bottom-width:1px}
+#top button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:58px;height:52px;padding:4px 2px;background:none;color:var(--tx)}
+#top button small{font-size:10.5px;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#top button.on{background:#4c8dff2b;color:var(--ac)} #top button.on small{color:var(--ac)}
+#chip{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0006}
+body.dock-bottom #top{border-width:1px 0 0}
+body.dock-left #top,body.dock-right #top{width:142px;padding:6px;justify-content:center;border-width:0 1px}
+body.dock-left #top>*,body.dock-right #top>*{flex:0 0 62px}
+#rail{position:fixed;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;width:56px;padding:8px 4px;background:var(--bar);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #0006;overflow-y:auto}
+#rail>*{flex:none}
+#rail button{width:44px;height:40px;min-height:40px;padding:0;background:none;display:flex;align-items:center;justify-content:center;font-size:20px}
+#rail b{font-size:11px;color:var(--dim)} #rail hr{width:30px;border:0;border-top:1px solid var(--line)}
+.vs{--len:clamp(80px,17vh,170px);width:44px;height:var(--len);position:relative}
+.vs input{position:absolute;left:50%;top:50%;width:var(--len);transform:translate(-50%,-50%) rotate(-90deg);touch-action:none}
+body.hide #rail{display:none}
+input[type=range]{-webkit-appearance:none;appearance:none;height:30px;border-radius:15px;background:linear-gradient(#4a4c57,#4a4c57) center/100% 5px no-repeat}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #000a;border:0}
+#hue{height:22px}
+.panel,.float{background:var(--bar);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #000a}
+.panel{width:320px;padding:14px;background:#1b1c21}
+h2{font-size:17px;font-weight:600;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h3{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 8px}
+.sw{gap:6px}.sw i{border-radius:50%;border-color:var(--line)}
+#sv{border-radius:12px}
+#hex{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px}
+.layer{background:var(--card);border-radius:12px;padding:6px}
+.layer.on{outline:0;background:var(--ac)}
+#bShow{background:var(--bar);border:1px solid var(--line)}
+#msg{background:var(--bar);border:1px solid var(--line)}
 </style></head><body>
 <div id="top">
  <button data-p="pBrush">🖌 <span id="bname"></span></button>
- <button data-p="pColor">🎨 Warna</button><div id="chip"></div>
- <button id="bPick">💧 Ambil</button>
- <div class="ctl">Ukuran <button id="sMin">−</button><input id="size" class="mini" type="range" min="1" max="200" value="12"><button id="sPlus">＋</button><b id="sizeV">12</b></div>
- <div class="ctl">Pekat <input id="alpha" class="mini" type="range" min="5" max="100" value="100"><b id="alphaV">100%</b></div>
+ <button data-p="pColor">🎨 Warna</button> <button id="bPick">💧 Ambil</button>
  <button data-p="pLayer">▤ Layer</button>
  <button data-p="pPaper">📄 Kertas</button>
  <button data-p="pMirror">🪞 Cermin</button>
  <button data-p="pRef">🖼 Gambar</button>
- <button id="bUndo">↶ Urungkan</button><button id="bRedo">↷ Ulangi</button>
+ 
  <button id="bFit">⛶ Pas</button>
  <button id="bFinger" class="on">☝ Jari gambar</button>
  <button id="bSave">💾 PNG</button>
@@ -70,25 +104,32 @@ body.hide #bShow{display:block}
  <button id="bHide">🙈 Sembunyi</button>
 </div>
 <canvas id="view"></canvas>
+<div id="rail">
+ <button id="sPlus">＋</button><div class="vs"><input id="size" type="range" min="1" max="200" value="12" aria-label="Ukuran"></div><button id="sMin">−</button><b id="sizeV">12</b>
+ <hr><div class="vs"><input id="alpha" type="range" min="5" max="100" value="100" aria-label="Kepekatan"></div><b id="alphaV">100%</b>
+ <hr><button id="bUndo"></button><button id="bRedo"></button>
+</div>
 <button id="bShow">☰ Tampilkan menu</button>
-<div class="panel" id="pMenu"><h3>Posisi menu</h3><div class="grid" id="docks"></div></div>
+<div class="panel" id="pMenu"><h2>Tampilan</h2><h3>Posisi menu</h3><div class="grid" id="docks"></div></div>
 <div class="float" id="float"><div id="fHead"><span>Contoh</span><button id="fMin">−</button><button id="fPlus">＋</button><button id="fClose">✕</button></div><canvas id="fImg"></canvas></div>
 <div class="float" id="place"><p id="pTitle"></p>
- <div class="row"><span>Ukuran</span></div><input type="range" id="pScale" min="5" max="300" value="100">
- <div class="row"><span>Putar</span></div><input type="range" id="pRot" min="-180" max="180" value="0">
+ <div class="row"><span>Ukuran: <b id="pScaleV"></b></span></div><input type="range" id="pScale" min="5" max="300" value="100">
+ <div class="row"><span>Miring: <b id="pRotV"></b></span></div><input type="range" id="pRot" min="-180" max="180" value="0">
+ <div class="row"><button id="pSm">− Kecil</button><button id="pBig">＋ Besar</button><button id="pLeft">↺</button><button id="pRight">↻</button><button id="pUp">Tegak</button><button id="pFlip">⇋ Balik</button></div>
  <div class="row"><span>Kepekatan</span></div><input type="range" id="pOp" min="10" max="100" value="100">
  <div class="row"><button id="pOk" class="on">✔ Pasang</button><button id="pNo">✕ Batal</button></div>
 </div>
-<div class="panel" id="pBrush"><h3>Ukuran</h3><div id="sizes"></div><div id="brushes"></div></div>
-<div class="panel" id="pColor">
+<div class="panel" id="pBrush"><h2>Kuas</h2><h3>Ukuran</h3><div id="sizes"></div><div id="brushes"></div></div>
+<div class="panel" id="pColor"><h2>Warna</h2>
  <canvas id="sv" width="280" height="170"></canvas>
  <h3>Rona (hue)</h3><input type="range" id="hue" min="0" max="359" value="0" style="background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)">
  <h3>Kode warna</h3><div class="row"><input id="hex" style="width:120px;padding:8px;user-select:text"><input type="color" id="native"></div>
  <h3>Terakhir dipakai</h3><div class="sw" id="recent"></div>
  <h3>Palet</h3><div class="sw" id="palette"></div>
 </div>
-<div class="panel" id="pLayer">
+<div class="panel" id="pLayer"><h2>Layer</h2>
  <div id="layers"></div>
+ <div class="row"><button id="lEdit" class="on">✥ Ubah ukuran / miring</button><button id="lFlat">Ratakan gambar</button></div>
  <div class="row">
   <button id="lAdd">＋ Baru</button><button id="lDup">⧉ Gandakan</button><button id="lUp">▲</button><button id="lDown">▼</button>
   <button id="lMerge">⤓ Gabung</button><button id="lClear">Kosongkan</button><button id="lDel">🗑 Hapus</button><button id="lRef">Contoh: ya/tidak</button>
@@ -96,12 +137,12 @@ body.hide #bShow{display:block}
  <h3>Kepekatan layer</h3><input type="range" id="lOp" min="0" max="100" value="100">
  <h3>Mode campur</h3><select id="lBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option></select>
 </div>
-<div class="panel" id="pPaper"><h3>Jenis kertas</h3><div class="grid" id="papers"></div></div>
-<div class="panel" id="pMirror"><h3>Mode cermin</h3><div class="grid" id="mirrors"></div>
+<div class="panel" id="pPaper"><h2>Kertas</h2><h3>Jenis kertas</h3><div class="grid" id="papers"></div></div>
+<div class="panel" id="pMirror"><h2>Cermin</h2><h3>Mode cermin</h3><div class="grid" id="mirrors"></div>
  <h3>Jumlah sisi mandala: <span id="segV">6</span></h3><input type="range" id="seg" min="3" max="16" value="6">
  <label style="margin-top:8px"><input type="checkbox" id="guide" checked> Tampilkan garis bantu</label>
 </div>
-<div class="panel" id="pRef">
+<div class="panel" id="pRef"><h2>Gambar</h2>
  <button id="bRef">📂 Pilih gambar</button><input type="file" id="file" accept="image/*" hidden>
  <p style="margin-top:8px;color:#aab">Sentuh gambar untuk mengambil warnanya.</p>
  <canvas id="refimg" width="0" height="0"></canvas>
@@ -183,7 +224,7 @@ function renderLayers(){
  for(let i=layers.length-1;i>=0;i--){const l=layers[i],d=document.createElement('div');d.className='layer'+(i===act?' on':'');
   const e=document.createElement('button');e.textContent=l.vis?'👁':'–';e.onclick=ev=>{ev.stopPropagation();l.vis=!l.vis;changed()};
   const t=mk(108,80);t.getContext('2d').drawImage(l.c,0,0,108,80);
-  const s=document.createElement('span');s.textContent=l.name+(l.ref?' (contoh)':'');
+  const s=document.createElement('span');s.textContent=l.name+(l.ref?' (contoh)':'')+(l.obj?' ✥':'');
   d.append(e,t,s);d.onclick=()=>{act=i;changed()};box.append(d)}
  $('lOp').value=layers[act].op*100;$('lBlend').value=layers[act].blend;
 }
@@ -194,8 +235,8 @@ const move=d=>{const j=act+d;if(j<0||j>=layers.length)return;structural(()=>{[la
 $('lUp').onclick=()=>move(1);$('lDown').onclick=()=>move(-1);
 $('lMerge').onclick=()=>{if(!act)return msg('Tidak ada layer di bawahnya');if(layers[act].ref||layers[act-1].ref)return msg('Layer contoh tidak bisa digabung');structural(()=>{const t=layers[act],b=layers[act-1],c=mk(W,H),g=c.getContext('2d');
  if(b.vis){g.globalAlpha=b.op;g.drawImage(b.c,0,0)}if(t.vis){g.globalAlpha=t.op;g.globalCompositeOperation=t.blend;g.drawImage(t.c,0,0)}
- layers[act-1]={...b,c,op:1,vis:true};layers.splice(act,1);act--})};
-$('lClear').onclick=()=>structural(()=>{layers[act]={...layers[act],c:mk(W,H)}});
+ layers[act-1]={...b,c,op:1,vis:true,obj:undefined};layers.splice(act,1);act--})};
+$('lClear').onclick=()=>structural(()=>{layers[act]={...layers[act],c:mk(W,H),obj:undefined}});
 $('lOp').oninput=e=>{layers[act].op=e.target.value/100;dirty=true;scheduleSave()};
 $('lBlend').onchange=e=>{layers[act].blend=e.target.value;changed()};
 
@@ -286,6 +327,7 @@ function shape(a,b){
 const isShape=k=>k==='sline'||k==='rect'||k==='oval';
 function start(p){
  const l=layers[act];if(!l.vis)return msg('Layer ini disembunyikan');
+ if(l.obj)return msg('Ini layer gambar. Pilih layer kosong, atau tekan Ratakan gambar');
  const k=BR[brush][1];
  if(k==='fill'){floodAll(p);remember();return}
  bx.clearRect(0,0,W,H);
@@ -347,7 +389,7 @@ function frame(){
   vx.drawImage(paperC,0,0);
   // Komposit layer di kanvas terpisah agar mode campur sama dengan hasil ekspor.
   tx.clearRect(0,0,W,H);
-  layers.forEach((l,i)=>{if(!l.vis)return;let src=l.c;
+  layers.forEach((l,i)=>{if(!l.vis||(placing&&placing.layer===l))return;let src=l.c;
    if(stroke&&i===act){withStroke(scratch.getContext('2d'),l.c);src=scratch}
    tx.save();tx.globalAlpha=l.op;tx.globalCompositeOperation=l.blend;tx.drawImage(src,0,0);tx.restore()});
   vx.drawImage(tmp,0,0);
@@ -426,7 +468,7 @@ $('bPick').onclick=()=>{setPick(!picking);if(picking)msg('Sentuh kanvas untuk me
 /* ---------- gambar contoh ---------- */
 $('bRef').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
- im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=$('refimg');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);dominant(c)};
+ im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=$('refimg');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const m=Math.min(1,2048/Math.max(im.width,im.height));source=mk(Math.round(im.width*m),Math.round(im.height*m));source.getContext('2d').drawImage(im,0,0,source.width,source.height);URL.revokeObjectURL(u);dominant(c)};
  im.onerror=()=>msg('Gambar tidak bisa dibuka');im.src=u;e.target.value=''};
 function dominant(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,m=new Map();
  for(let i=0;i<d.length;i+=16){if(d[i+3]<200)continue;const key=(d[i]>>4)<<8|(d[i+1]>>4)<<4|d[i+2]>>4;const v=m.get(key)||[0,0,0,0];v[0]++;v[1]+=d[i];v[2]+=d[i+1];v[3]+=d[i+2];m.set(key,v)}
@@ -434,39 +476,67 @@ function dominant(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.heigh
  swatches($('refpal'),out.map(c=>hex(...c)))}
 
 /* ---------- gambar di kanvas, layer jiplak, jendela contoh ---------- */
-let placing=null;const pts=new Map();
+let placing=null,source=null;const pts=new Map();
 const hasImg=()=>$('refimg').width>0||(msg('Pilih gambar dulu'),false);
-function drawPlaced(g){const q=placing;g.save();g.globalAlpha=q.op;g.translate(q.x,q.y);g.rotate(q.rot);g.scale(q.k,q.k);g.drawImage(q.img,-q.img.width/2,-q.img.height/2);g.restore()}
-function beginPlace(trace){
- if(!hasImg())return;if(layers.length>MAXL-(trace?2:1))return msg('Layer penuh, hapus salah satu dulu');
- cancel();drawId=null;setPick(false);
- const img=copyC($('refimg')),base=Math.min(W*.85/img.width,H*.85/img.height);
- placing={img,trace,base,k:base,x:W/2,y:H/2,rot:0,op:trace?.4:1};
- $('pScale').value=100;$('pRot').value=0;$('pOp').value=placing.op*100;
- $('pTitle').textContent='Geser gambar dengan jari/stylus, cubit untuk memperbesar';
+function drawPlaced(g,q=placing,op=q.op){g.save();g.globalAlpha=op;g.translate(q.x,q.y);g.rotate(q.rot);g.scale(q.k*(q.flip?-1:1),q.k);g.drawImage(q.img,-q.img.width/2,-q.img.height/2);g.restore()}
+const renderObj=o=>{const c=mk(W,H);drawPlaced(c.getContext('2d'),o,1);return c};
+const baseFor=img=>Math.min(W*.85/img.width,H*.85/img.height);
+function openPlace(q){
+ cancel();drawId=null;setPick(false);placing=q;
+ $('pOp').value=q.op*100;syncPlace();
+ $('pTitle').textContent='Geser dengan satu jari. Dua jari: perbesar dan miringkan.';
  closePanels();$('place').style.display='block';dirty=true;
 }
+function syncPlace(){const q=placing;$('pScale').value=q.k/q.base*100;const d=((q.rot*180/Math.PI+180)%360+360)%360-180;$('pRot').value=Math.round(d);
+ $('pScaleV').textContent=Math.round(q.k/q.base*100)+'%';$('pRotV').textContent=Math.round(d)+'°';dirty=true}
+function beginPlace(trace){
+ if(!hasImg())return;if(layers.length>MAXL-2)return msg('Layer penuh, hapus salah satu dulu');
+ const img=source,base=baseFor(img);
+ openPlace({img,trace,base,k:base,x:W/2,y:H/2,rot:0,flip:false,op:trace?.4:1});
+}
+function editLayer(){
+ const l=layers[act];let o=l.obj,keep=!!o;
+ if(!o){ // layer biasa: ambil bagian yang berisi
+  const d=l.c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>=y1)y1=y+1}
+  if(!y1)return msg('Layer ini masih kosong');
+  const img=mk(x1-x0+1,y1-y0);img.getContext('2d').drawImage(l.c,-x0,-y0);
+  o={img,base:baseFor(img),k:1,x:x0+img.width/2,y:y0+img.height/2,rot:0,flip:false};
+  keep=/^(Gambar|Jiplak)/.test(l.name);
+ }
+ openPlace({...o,op:l.op,layer:l,keep});
+}
 function endPlace(){placing=null;pts.clear();$('place').style.display='none';dirty=true}
-$('pOk').onclick=()=>{if(!placing)return;const q=placing;structural(()=>{
- const l=newLayer(),g=l.c.getContext('2d'),op=q.op;q.op=1;drawPlaced(g);l.op=op;
- if(q.trace){l.ref=true;l.name='Jiplak';layers.splice(act+1,0,l,newLayer());act+=2}else{l.name='Gambar';layers.splice(act+1,0,l);act++}});
- endPlace();msg(q.trace?'Silakan jiplak di layer baru':'Gambar dipasang sebagai layer')};
+$('pOk').onclick=()=>{if(!placing)return;const q=placing,obj={img:q.img,base:q.base,k:q.k,x:q.x,y:q.y,rot:q.rot,flip:q.flip};
+ structural(()=>{
+  if(q.layer){const i=layers.indexOf(q.layer);layers[i]={...q.layer,c:renderObj(obj),op:q.op,obj:q.keep?obj:undefined}}
+  else{const l=newLayer();l.c=renderObj(obj);l.obj=obj;l.op=q.op;l.name=q.trace?'Jiplak':'Gambar';l.ref=q.trace;
+   layers.splice(act+1,0,l,newLayer());act+=2}});
+ const fresh=!q.layer;endPlace();msg(fresh?'Gambar terpasang. Ubah lagi lewat Layer → Ubah ukuran':'Perubahan disimpan')};
 $('pNo').onclick=endPlace;
-$('pScale').oninput=e=>{if(placing){placing.k=placing.base*e.target.value/100;dirty=true}};
-$('pRot').oninput=e=>{if(placing){placing.rot=e.target.value*Math.PI/180;dirty=true}};
+$('pScale').oninput=e=>{if(placing){placing.k=placing.base*e.target.value/100;syncPlace()}};
+$('pRot').oninput=e=>{if(placing){placing.rot=e.target.value*Math.PI/180;syncPlace()}};
+const nudge=fn=>()=>{if(placing){fn(placing);syncPlace()}};
+const clampK=(q,k)=>Math.max(q.base*.05,Math.min(q.base*3,k));
+$('pSm').onclick=nudge(q=>q.k=clampK(q,q.k-q.base*.05));$('pBig').onclick=nudge(q=>q.k=clampK(q,q.k+q.base*.05));
+$('pLeft').onclick=nudge(q=>q.rot-=Math.PI/36);$('pRight').onclick=nudge(q=>q.rot+=Math.PI/36);
+$('pUp').onclick=nudge(q=>q.rot=0);$('pFlip').onclick=nudge(q=>q.flip=!q.flip);
 $('pOp').oninput=e=>{if(placing){placing.op=e.target.value/100;dirty=true}};
 function placeDown(e){view.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e))}
 function placeMove(e){const old=pts.get(e.pointerId);if(!old)return;const before=[...pts.values()].slice(0,2),n=pos(e);pts.set(e.pointerId,n);const after=[...pts.values()].slice(0,2);
  if(after.length<2){placing.x+=n.x-old.x;placing.y+=n.y-old.y}
  else{const d=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;
   placing.x+=(after[0].x+after[1].x-before[0].x-before[1].x)/2;placing.y+=(after[0].y+after[1].y-before[0].y-before[1].y)/2;
-  placing.k=Math.max(placing.base*.05,Math.min(placing.base*3,placing.k*d(after)/d(before)));$('pScale').value=placing.k/placing.base*100}
- dirty=true}
+  const an=a=>Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x);placing.rot+=an(after)-an(before);
+  placing.k=clampK(placing,placing.k*d(after)/d(before))}
+ syncPlace()}
+$('lEdit').onclick=editLayer;
+$('lFlat').onclick=()=>{if(!layers[act].obj)return msg('Layer ini bukan gambar');structural(()=>{layers[act]={...layers[act],obj:undefined}});msg('Gambar diratakan, sekarang bisa dicoret atau dihapus')};
 $('aPlace').onclick=()=>beginPlace(false);
 $('aTrace').onclick=()=>beginPlace(true);
 $('lRef').onclick=()=>structural(()=>{layers[act]={...layers[act],ref:!layers[act].ref}});
 $('aFloat').onclick=()=>{if(!hasImg())return;const c=$('fImg'),r=$('refimg');c.width=r.width;c.height=r.height;c.getContext('2d').drawImage(r,0,0);$('float').style.display='block';floatHome();closePanels()};
-function floatHome(){const r=view.getBoundingClientRect(),f=$('float');f.style.left=r.left+10+'px';f.style.top=r.top+10+'px'}
+function floatHome(){const r=view.getBoundingClientRect(),f=$('float');f.style.left=r.left+(dock==='left'?10:76)+'px';f.style.top=r.top+10+'px'}
 $('fClose').onclick=()=>$('float').style.display='none';
 const fSize=d=>{const f=$('float');f.style.width=Math.max(180,Math.min(innerWidth*.8,f.offsetWidth+d))+'px'};
 $('fMin').onclick=()=>fSize(-60);$('fPlus').onclick=()=>fSize(60);
@@ -476,6 +546,30 @@ fh.onpointermove=e=>{if(!fd)return;const f=$('float');f.style.left=Math.max(-150
 fh.onpointerup=fh.onpointercancel=()=>fd=null;
 $('fImg').onpointerdown=e=>{const c=sample($('fImg'),e);if(c){setColor(c);msg('Warna diambil '+c)}};
 
+/* ---------- ikon (digambar sendiri) ---------- */
+const ICO={
+ brush:'<path d="M20 4 10 14"/><path d="M9 14c-3 0-3 3-5 5 3 1 8 1 8-3 0-1-1-2-3-2z"/>',
+ drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+ layer:'<path d="m12 4 9 5-9 5-9-5z"/><path d="m3 14 9 5 9-5"/>',
+ paper:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+ mirror:'<path d="M12 3v18" stroke-dasharray="3 3"/><path d="M8 7 3 17h5zM16 7l5 10h-5z"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 4 4 3-3 5 4"/>',
+ fit:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+ finger:'<path d="M9 12V5a2 2 0 0 1 4 0v6l5 1c1 0 2 1 1.500 3L18 21h-7l-5-7c-1-2 1-3 3-2z"/>',
+ save:'<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>',
+ plus:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ hide:'<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><path d="M4 20 20 4"/>',
+ undo:'<path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>',
+ redo:'<path d="m15 7 5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24">${ICO[n]}</svg>`;
+for(const[q,icon,label,id]of[['[data-p=pBrush]','brush','Kuas','bname'],['[data-p=pColor]',null,'Warna'],['#bPick','drop','Ambil'],['[data-p=pLayer]','layer','Layer'],['[data-p=pPaper]','paper','Kertas'],['[data-p=pMirror]','mirror','Cermin'],['[data-p=pRef]','image','Gambar'],['#bFit','fit','Pas'],['#bFinger','finger','Jari'],['#bSave','save','Simpan'],['#bNew','plus','Baru'],['[data-p=pMenu]','menu','Menu'],['#bHide','hide','Sembunyi']]){
+ document.querySelector(q).innerHTML=(icon?svg(icon):'<div id="chip"></div>')+`<small${id?` id="${id}"`:''}>${label}</small>`}
+for(const[id,icon,label]of[['bUndo','undo','Urungkan'],['bRedo','redo','Ulangi']]){$(id).innerHTML=svg(icon);$(id).setAttribute('aria-label',label)}
+function placeRail(){const r=view.getBoundingClientRect(),el=$('rail');el.style.maxHeight=r.height-16+'px';
+ el.style.left=(dock==='left'?r.right-66:r.left+10)+'px';el.style.top=r.top+Math.max(8,(r.height-el.offsetHeight)/2)+'px'}
+new ResizeObserver(()=>placeRail()).observe(view);
+
 /* ---------- posisi menu ---------- */
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 let dock=store('dock')||'top';
@@ -483,7 +577,7 @@ function placePanel(p){const r=view.getBoundingClientRect(),left=dock==='left'&&
  p.style.top=r.top+6+'px';p.style.maxHeight=r.height-12+'px';
  p.style.left=left?r.left+8+'px':'auto';p.style.right=left?'auto':innerWidth-r.right+8+'px'}
 function layout(hidden){closePanels();document.body.className='dock-'+dock+(hidden?' hide':'');store('dock',dock);store('hide',hidden?'1':'');
- requestAnimationFrame(()=>requestAnimationFrame(()=>{fit();floatHome()}))}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{fit();placeRail();floatHome()}))}
 $('bHide').onclick=()=>layout(true);$('bShow').onclick=()=>layout(false);
 
 /* ---------- panel & tombol ---------- */
@@ -523,8 +617,8 @@ $('bUndo').onclick=undo;$('bRedo').onclick=redo;$('bFit').onclick=fit;
 function setFinger(v){fingerDraw=v;$('bFinger').classList.toggle('on',v)}
 $('bFinger').onclick=()=>{view.penSeen=true;setFinger(!fingerDraw)};
 $('bSave').onclick=()=>{const c=mk(W,H),g=c.getContext('2d');g.drawImage(paperC,0,0);tx.clearRect(0,0,W,H);composite(tx,true);g.drawImage(tmp,0,0);dirty=true;
- const url=c.toDataURL('image/png'),name='gambar-'+Date.now()+'.png';
- if(window.Android)msg(Android.savePng(url,name)?'Tersimpan di Galeri (Pictures/StudioGambar)':'Gagal menyimpan');
+ const url=c.toDataURL('image/png'),name='sketcy-'+Date.now()+'.png';
+ if(window.Android)msg(Android.savePng(url,name)?'Tersimpan di Galeri (Pictures/Sketcy)':'Gagal menyimpan');
  else{const a=document.createElement('a');a.href=url;a.download=name;a.click()}};
 $('bNew').onclick=()=>{if(!confirm('Hapus semua layer dan mulai gambar baru?'))return;serial=1;structural(()=>{layers=[newLayer()];act=0})};
 
@@ -532,13 +626,14 @@ $('bNew').onclick=()=>{if(!confirm('Hapus semua layer dan mulai gambar baru?'))r
 let db=null,saveT=0;
 function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(save,1500)}
 async function save(){if(!db)return;
- const ls=[];for(const l of layers)ls.push({ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name,blob:await new Promise(r=>l.c.toBlob(r))});
+ const ls=[];for(const l of layers)ls.push({obj:l.obj&&{...l.obj,img:await new Promise(r=>l.obj.img.toBlob(r))},ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name,blob:await new Promise(r=>l.c.toBlob(r))});
  db.transaction('s','readwrite').objectStore('s').put({ls,act,paper,serial},'now')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 async function load(){
  try{db=await new Promise((ok,no)=>{const q=indexedDB.open('studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=no});
   const d=await new Promise(ok=>{const q=db.transaction('s').objectStore('s').get('now');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});
-  if(d){const out=[];for(const l of d.ls){const c=mk(W,H);c.getContext('2d').drawImage(await createImageBitmap(l.blob),0,0);out.push({c,ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name})}
+  if(d){const out=[];for(const l of d.ls){const c=mk(W,H);c.getContext('2d').drawImage(await createImageBitmap(l.blob),0,0);let obj;if(l.obj){const bm=await createImageBitmap(l.obj.img),img=mk(bm.width,bm.height);img.getContext('2d').drawImage(bm,0,0);obj={...l.obj,img}}
+    out.push({c,obj,ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name})}
    layers=out;act=d.act;paper=d.paper;serial=d.serial}
  }catch(e){msg('Simpan otomatis tidak aktif')}
 }
