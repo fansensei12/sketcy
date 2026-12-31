@@ -110,7 +110,7 @@ h3{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.08em;text-tra
  <hr><button id="bUndo"></button><button id="bRedo"></button>
 </div>
 <button id="bShow">☰ Tampilkan menu</button>
-<div class="panel" id="pMenu"><h2>Tampilan</h2><h3>Posisi menu</h3><div class="grid" id="docks"></div></div>
+<div class="panel" id="pMenu"><h2>Tampilan</h2><h3>Ketajaman kanvas</h3><div class="grid" id="res"></div><p id="resV" style="margin-top:6px;color:#9a9ca8"></p><h3>Posisi menu</h3><div class="grid" id="docks"></div></div>
 <div class="float" id="float"><div id="fHead"><span>Contoh</span><button id="fMin">−</button><button id="fPlus">＋</button><button id="fClose">✕</button></div><canvas id="fImg"></canvas></div>
 <div class="float" id="place"><p id="pTitle"></p>
  <div class="row"><span>Ukuran: <b id="pScaleV"></b></span></div><input type="range" id="pScale" min="5" max="300" value="100">
@@ -154,7 +154,9 @@ h3{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.08em;text-tra
 "use strict";
 const $=id=>document.getElementById(id);
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const W=2048,H=1448,MAXL=12;
+// lebar: [tinggi, maks layer, langkah urungkan]
+const RES={2048:[1448,12,25],3072:[2172,8,16],4096:[2896,5,10]};
+let W=2048,H=1448,MAXL=12,S=1,UNDOMAX=25;
 const view=$('view'),vx=view.getContext('2d');
 let layers=[],act=0,undoS=[],redoS=[],color='#1d4ed8',brush=0,size=12,alpha=1;
 let mirror='off',seg=6,guide=true,paper=0,fingerDraw=true,picking=false,serial=1;
@@ -186,7 +188,7 @@ const PAPERS=[['Putih','#ffffff'],['Krem','#f7efd9'],['Sketsa','#f4f3ee','grain'
 ['Kotak-kotak','#ffffff','grid'],['Titik','#ffffff','dot'],['Buku Garis','#fffef8','lines'],['Milimeter','#fffdf7','mm'],['Isometrik','#ffffff','iso'],
 ['Komik / Manga','#ffffff','manga'],['Not Balok','#fffdf5','music'],['Merah Muda','#ffe4ec'],['Biru Langit','#e3f2fd'],['Abu-abu','#9a9a9a'],['Transparan',null]];
 function drawPaper(){
- const c=paperC.getContext('2d'),[,bg,p]=PAPERS[paper];c.clearRect(0,0,W,H);
+ const c=paperC.getContext('2d'),[,bg,p]=PAPERS[paper],W=2048,H=1448;c.setTransform(S,0,0,S,0,0);c.clearRect(0,0,W,H);
  if(!bg)return;
  c.fillStyle=bg;c.fillRect(0,0,W,H);
  const noise=(n,s,a)=>{for(let i=0;i<n;i++){c.fillStyle=Math.random()<.5?`rgba(0,0,0,${a})`:`rgba(255,255,255,${a*1.6})`;c.fillRect(Math.random()*W,Math.random()*H,s,s)}};
@@ -209,7 +211,7 @@ function drawPaper(){
 const newLayer=()=>({c:mk(W,H),vis:true,op:1,blend:'source-over',name:'Layer '+serial++});
 const snapList=()=>({list:layers.map(l=>({...l})),act});
 function copyC(s){const c=mk(s.width,s.height);c.getContext('2d').drawImage(s,0,0);return c}
-function push(u){undoS.push(u);if(undoS.length>25)undoS.shift();redoS=[];hist()}
+function push(u){undoS.push(u);while(undoS.length>UNDOMAX)undoS.shift();redoS=[];hist()}
 function hist(){$('bUndo').disabled=!undoS.length;$('bRedo').disabled=!redoS.length}
 function structural(fn){const before=snapList();fn();push({before,after:snapList()});changed()}
 function apply(u,dir){
@@ -331,7 +333,7 @@ function start(p){
  const k=BR[brush][1];
  if(k==='fill'){floodAll(p);remember();return}
  bx.clearRect(0,0,W,H);
- stroke={b:brush,kind:k,size,T:transforms(),box:[W,H,0,0],start:p,last:p,next:0,len:0,hair:Array.from({length:22},()=>({x:R(.6),y:R(.6),a:.3+Math.random()*.7})),
+ stroke={b:brush,kind:k,size:size*S,T:transforms(),box:[W,H,0,0],start:p,last:p,next:0,len:0,hair:Array.from({length:22},()=>({x:R(.6),y:R(.6),a:.3+Math.random()*.7})),
   alpha:(isErase(k)?1:alpha)*BR[brush][2]};
  if(!isShape(k))segment(p,{...p,x:p.x+.1});
  dirty=true;
@@ -383,7 +385,7 @@ function resize(){const d=devicePixelRatio||1;view.width=view.clientWidth*d;view
 new ResizeObserver(()=>{const d=devicePixelRatio||1;view.width=view.clientWidth*d;view.height=view.clientHeight*d;dirty=true}).observe(view);
 function frame(){
  if(dirty){dirty=false;const d=devicePixelRatio||1;
-  vx.setTransform(1,0,0,1,0,0);vx.clearRect(0,0,view.width,view.height);
+  vx.setTransform(1,0,0,1,0,0);vx.clearRect(0,0,view.width,view.height);vx.imageSmoothingQuality='high';
   vx.setTransform(zoom*d,0,0,zoom*d,ox*d,oy*d);
   if(!PAPERS[paper][1]){for(let y=0;y<H;y+=64)for(let x=0;x<W;x+=64){vx.fillStyle=(x+y)/64%2?'#ccc':'#fff';vx.fillRect(x,y,64,Math.min(64,H-y))}}
   vx.drawImage(paperC,0,0);
@@ -468,7 +470,7 @@ $('bPick').onclick=()=>{setPick(!picking);if(picking)msg('Sentuh kanvas untuk me
 /* ---------- gambar contoh ---------- */
 $('bRef').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
- im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=$('refimg');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const m=Math.min(1,2048/Math.max(im.width,im.height));source=mk(Math.round(im.width*m),Math.round(im.height*m));source.getContext('2d').drawImage(im,0,0,source.width,source.height);URL.revokeObjectURL(u);dominant(c)};
+ im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=$('refimg');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const m=Math.min(1,4096/Math.max(im.width,im.height));source=mk(Math.round(im.width*m),Math.round(im.height*m));source.getContext('2d').drawImage(im,0,0,source.width,source.height);URL.revokeObjectURL(u);dominant(c)};
  im.onerror=()=>msg('Gambar tidak bisa dibuka');im.src=u;e.target.value=''};
 function dominant(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,m=new Map();
  for(let i=0;i<d.length;i+=16){if(d[i+3]<200)continue;const key=(d[i]>>4)<<8|(d[i+1]>>4)<<4|d[i+2]>>4;const v=m.get(key)||[0,0,0,0];v[0]++;v[1]+=d[i];v[2]+=d[i+1];v[3]+=d[i+2];m.set(key,v)}
@@ -570,6 +572,18 @@ function placeRail(){const r=view.getBoundingClientRect(),el=$('rail');el.style.
  el.style.left=(dock==='left'?r.right-66:r.left+10)+'px';el.style.top=r.top+Math.max(8,(r.height-el.offsetHeight)/2)+'px'}
 new ResizeObserver(()=>placeRail()).observe(view);
 
+/* ---------- ketajaman kanvas ---------- */
+function useSize(w){W=w;[H,MAXL,UNDOMAX]=RES[w];S=W/2048;for(const c of[buf,tmp,paperC,scratch]){c.width=W;c.height=H}
+ $('resV').textContent=`${W} × ${H} piksel, maks ${MAXL} layer`}
+function changeRes(w){
+ if(w===W||placing)return;if(layers.length>RES[w][1])return msg(`Maksimal ${RES[w][1]} layer di kualitas ini. Gabung atau hapus dulu`);
+ if(!confirm('Ganti ketajaman kanvas? Riwayat Urungkan akan dikosongkan. Goresan lama tidak menjadi lebih tajam.'))return;
+ const f=w/W;cancel();useSize(w);
+ layers=layers.map(l=>{if(l.obj){const o={...l.obj,x:l.obj.x*f,y:l.obj.y*f,k:l.obj.k*f,base:l.obj.base*f};return{...l,obj:o,c:renderObj(o)}}
+  const c=mk(W,H),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(l.c,0,0,W,H);return{...l,c}});
+ undoS=[];redoS=[];drawPaper();fit();changed();
+}
+
 /* ---------- posisi menu ---------- */
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 let dock=store('dock')||'top';
@@ -627,18 +641,19 @@ let db=null,saveT=0;
 function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(save,1500)}
 async function save(){if(!db)return;
  const ls=[];for(const l of layers)ls.push({obj:l.obj&&{...l.obj,img:await new Promise(r=>l.obj.img.toBlob(r))},ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name,blob:await new Promise(r=>l.c.toBlob(r))});
- db.transaction('s','readwrite').objectStore('s').put({ls,act,paper,serial},'now')}
+ db.transaction('s','readwrite').objectStore('s').put({ls,act,paper,serial,w:W},'now')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 async function load(){
  try{db=await new Promise((ok,no)=>{const q=indexedDB.open('studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=no});
   const d=await new Promise(ok=>{const q=db.transaction('s').objectStore('s').get('now');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});
-  if(d){const out=[];for(const l of d.ls){const c=mk(W,H);c.getContext('2d').drawImage(await createImageBitmap(l.blob),0,0);let obj;if(l.obj){const bm=await createImageBitmap(l.obj.img),img=mk(bm.width,bm.height);img.getContext('2d').drawImage(bm,0,0);obj={...l.obj,img}}
+  if(d){useSize(d.w||2048);const out=[];for(const l of d.ls){const c=mk(W,H);c.getContext('2d').drawImage(await createImageBitmap(l.blob),0,0);let obj;if(l.obj){const bm=await createImageBitmap(l.obj.img),img=mk(bm.width,bm.height);img.getContext('2d').drawImage(bm,0,0);obj={...l.obj,img}}
     out.push({c,obj,ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name})}
    layers=out;act=d.act;paper=d.paper;serial=d.serial}
  }catch(e){msg('Simpan otomatis tidak aktif')}
 }
 (async()=>{
- await load();if(!layers.length)layers=[newLayer()];
+ await load();if(!layers.length){useSize(3072);layers=[newLayer()]}else useSize(W);
+ choices($('res'),[[2048,'Ringan (2K)'],[3072,'Tajam (3K)'],[4096,'Ultra (4K)']],()=>W,changeRes);
  drawPapers=choices($('papers'),PAPERS.map((p,i)=>[i,p[0]]),()=>paper,setPaper);
  choices($('docks'),[['top','⬆ Atas'],['bottom','⬇ Bawah'],['left','⬅ Kiri'],['right','➡ Kanan']],()=>dock,v=>{dock=v;layout(false)});
  layout(!!store('hide'));
