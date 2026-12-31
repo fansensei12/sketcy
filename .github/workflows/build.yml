@@ -15,7 +15,14 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Ekstrak proyek
-        run: unzip -o studio-gambar.zip
+        run: |
+          ls -la
+          if [ ! -f settings.gradle ]; then
+            f=$(find . -maxdepth 2 -iname '*.zip' | head -n 1)
+            if [ -z "$f" ]; then echo "::error::File zip tidak ada di repository. Unggah studio-gambar.zip"; exit 1; fi
+            unzip -o "$f"
+          fi
+          if [ ! -f settings.gradle ]; then echo "::error::Isi zip tidak sesuai (settings.gradle tidak ada)"; exit 1; fi
       - name: Rakit APK
         run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
