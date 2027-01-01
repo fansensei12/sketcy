@@ -66,6 +66,23 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public boolean saveSvg(String text, String name) {
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "image/svg+xml");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, "Download/Sketcy");
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream o = getContentResolver().openOutputStream(uri)) {
+                    o.write(text.getBytes(StandardCharsets.UTF_8));
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean savePng(String dataUrl, String name) {
             try {
                 byte[] png = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);

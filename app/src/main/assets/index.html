@@ -117,7 +117,7 @@ button.danger{background:#e5484d;color:#fff}
  
  <button id="bFit">⛶ Pas</button>
  <button id="bFinger" class="on">☝ Jari gambar</button>
- <button id="bSave">💾 PNG</button>
+ <button id="bSave" data-p="pSave">💾 Simpan</button>
  <button id="bNew">✚ Baru</button>
  <button data-p="pMenu">☰ Menu</button>
  <button id="bHide">🙈 Sembunyi</button>
@@ -129,6 +129,9 @@ button.danger{background:#e5484d;color:#fff}
  <hr><button id="bUndo"></button><button id="bRedo"></button>
 </div>
 <button id="bShow">☰ Tampilkan menu</button>
+<div class="panel" id="pSave"><h2>Simpan gambar</h2>
+ <div class="grid"><button id="ePng">PNG (gambar)</button><button id="eSvg">SVG (vektor)</button></div>
+ <p style="margin-top:10px;color:#9a9ca8;line-height:1.5">PNG: untuk dibagikan dan dicetak.<br>SVG: layer vektor (◇) tetap vektor. Layer piksel dan tekstur kertas ikut sebagai gambar.</p></div>
 <div class="panel" id="pMenu"><h2>Tampilan</h2><h3>Ketajaman kanvas</h3><div class="grid" id="res"></div><p id="resV" style="margin-top:6px;color:#9a9ca8"></p><h3>Posisi menu</h3><div class="grid" id="docks"></div></div>
 <div class="float" id="float"><div id="fHead"><span>Contoh</span><button id="fMin">−</button><button id="fPlus">＋</button><button id="fClose">✕</button></div><canvas id="fImg"></canvas></div>
 <div class="float" id="place"><p id="pTitle"></p>
@@ -148,7 +151,7 @@ button.danger{background:#e5484d;color:#fff}
 </div>
 <div class="panel" id="pLayer"><h2>Layer</h2>
  <div id="layers"></div>
- <div class="row"><button id="lEdit" class="on">✥ Ubah ukuran / miring</button><button id="lFlat">Ratakan gambar</button></div>
+ <div class="row"><button id="lEdit" class="on">✥ Ubah ukuran / miring</button><button id="lFlat">Ratakan layer</button></div>
  <div class="row">
   <button id="lAdd">＋ Baru</button><button id="lDup">⧉ Gandakan</button><button id="lUp">▲</button><button id="lDown">▼</button>
   <button id="lMerge">⤓ Gabung</button><button id="lClear">Kosongkan</button><button id="lDel">🗑 Hapus</button><button id="lRef">Contoh: ya/tidak</button>
@@ -208,9 +211,10 @@ BR.push(['Pensil HB','hb',.8,.1],['Pensil 6B','graphite',.9,.1],['Sketsa Kasar',
 ['Sisik','pat_scale',1,.1],['Gelombang','pat_wave',1,.1],['Tartan','pat_plaid',1,.1],
 ['Cahaya Pendar','glow',1,.2],['Petir','bolt',1,.9],['Api','fire',.9,.18],['Kilau','sparkle',1,.9],
 ['Kembang Api','firework',1,2],['Percikan Cat','splat',1,.7],['Konfeti','confetti',1,.5]);
+BR.push(['Vektor Pena','vpen',1,.05],['Vektor Teknik','vtech',1,.05]);
 const GROUPS=[
 ['Sketsa',['Pensil','Pensil HB','Pensil 6B','Sketsa Kasar','Arang','Kapur','Krayon','Pastel']],
-['Line Art',['Pulpen','G-Pen','Tinta Lancip','Pena Teknik','Pensil Mekanik','Spidol','Kaligrafi','Garis Putus','Garis Ganda','Piksel']],
+['Line Art',['Vektor Pena','Vektor Teknik','Pulpen','G-Pen','Tinta Lancip','Pena Teknik','Pensil Mekanik','Spidol','Kaligrafi','Garis Putus','Garis Ganda','Piksel']],
 ['Lukis & Warna',['Kuas Cat','Cat Air','Cat Minyak','Gouache','Kuas Lembut','Kuas Rata','Kuas Kipas','Kuas Kering','Stabilo']],
 ['Shading & Blend',['Airbrush','Bayangan Lembut','Bayangan Tajam','Cahaya Lembut','Usap (Smudge)','Blender Basah','Blur / Kabur','Arsir','Arsir Silang','Stipple']],
 ['Tekstur & Pola',['Halftone','Garis Screentone','Kotak Catur','Bata','Sisik','Gelombang','Tartan','Spons','Semprot','Titik-titik','Rumput','Bulu / Rambut','Daun','Bunga','Rantai']],
@@ -253,7 +257,8 @@ function push(u){undoS.push(u);while(undoS.length>UNDOMAX)undoS.shift();redoS=[]
 function hist(){$('bUndo').disabled=!undoS.length;$('bRedo').disabled=!redoS.length}
 function structural(fn){const before=snapList();fn();push({before,after:snapList()});changed()}
 function apply(u,dir){
- if(u.layer){const g=u.layer.getContext('2d');g.putImageData(dir<0?u.a:u.b,u.x,u.y)}
+ if(u.vl){const l=layers.find(x=>x.c===u.vl);l.vec=dir<0?u.a:u.b;rasterize(l)}
+ else if(u.layer){const g=u.layer.getContext('2d');g.putImageData(dir<0?u.a:u.b,u.x,u.y)}
  else{const s=dir<0?u.before:u.after;layers=s.list.map(l=>({...l}));act=s.act}
 }
 function undo(){const u=undoS.pop();if(!u)return;apply(u,-1);redoS.push(u);changed()}
@@ -264,7 +269,7 @@ function renderLayers(){
  for(let i=layers.length-1;i>=0;i--){const l=layers[i],d=document.createElement('div');d.className='layer'+(i===act?' on':'');
   const e=document.createElement('button');e.textContent=l.vis?'👁':'–';e.onclick=ev=>{ev.stopPropagation();l.vis=!l.vis;changed()};
   const t=mk(108,80);t.getContext('2d').drawImage(l.c,0,0,108,80);
-  const s=document.createElement('span');s.textContent=l.name+(l.ref?' (contoh)':'')+(l.obj?' ✥':'');
+  const s=document.createElement('span');s.textContent=l.name+(l.ref?' (contoh)':'')+(l.obj?' ✥':'')+(l.vec?' ◇':'');
   d.append(e,t,s);d.onclick=()=>{act=i;changed()};box.append(d)}
  $('lOp').value=layers[act].op*100;$('lBlend').value=layers[act].blend;
 }
@@ -275,8 +280,8 @@ const move=d=>{const j=act+d;if(j<0||j>=layers.length)return;structural(()=>{[la
 $('lUp').onclick=()=>move(1);$('lDown').onclick=()=>move(-1);
 $('lMerge').onclick=()=>{if(!act)return msg('Tidak ada layer di bawahnya');if(layers[act].ref||layers[act-1].ref)return msg('Layer contoh tidak bisa digabung');structural(()=>{const t=layers[act],b=layers[act-1],c=mk(W,H),g=c.getContext('2d');
  if(b.vis){g.globalAlpha=b.op;g.drawImage(b.c,0,0)}if(t.vis){g.globalAlpha=t.op;g.globalCompositeOperation=t.blend;g.drawImage(t.c,0,0)}
- layers[act-1]={...b,c,op:1,vis:true,obj:undefined};layers.splice(act,1);act--})};
-$('lClear').onclick=()=>structural(()=>{layers[act]={...layers[act],c:mk(W,H),obj:undefined}});
+ layers[act-1]={...b,c,op:1,vis:true,obj:undefined,vec:undefined};layers.splice(act,1);act--})};
+$('lClear').onclick=()=>structural(()=>{layers[act]={...layers[act],c:mk(W,H),obj:undefined,vec:layers[act].vec&&[]}});
 $('lOp').oninput=e=>{layers[act].op=e.target.value/100;dirty=true;scheduleSave()};
 $('lBlend').onchange=e=>{layers[act].blend=e.target.value;changed()};
 
@@ -297,13 +302,14 @@ const R=(a=1)=>(Math.random()-.5)*2*a;
 function disc(g,x,y,r){g.beginPath();g.arc(x,y,Math.max(.4,r),0,7);g.fill()}
 function soft(g,x,y,r,a){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,rgba(color,a));gr.addColorStop(1,rgba(color,0));g.fillStyle=gr;disc(g,x,y,r)}
 function segment(a,b){
- const k=stroke.kind,s=stroke.size,pr=(a.p+b.p)/2,w=Math.max(.6,s*(k==='pen'?.4+pr:k==='ink'?pr*1.8:k==='gpen'?Math.max(.1,Math.pow(pr*2,1.5)*.8):k==='tech'?1:.6+pr*.8));
+ const k=stroke.kind,s=stroke.size,pr=(a.p+b.p)/2,w=Math.max(.6,s*(k==='pen'?.4+pr:k==='ink'?pr*1.8:k==='gpen'?Math.max(.1,Math.pow(pr*2,1.5)*.8):k==='tech'||k==='vtech'?1:k==='vpen'?.4+pr*1.2:.6+pr*.8));
+ if(stroke.vec){const put=q=>stroke.pts.push([+q.x.toFixed(2),+q.y.toFixed(2),+(stroke.vw(q.p)).toFixed(2)]);if(!stroke.pts.length)put(a);put(b);return}
  grow(a.x,a.y,s*3);grow(b.x,b.y,s*3);
  const line=(g,dx=0,dy=0,lw=w)=>{g.lineWidth=lw;g.beginPath();g.moveTo(a.x+dx,a.y+dy);g.lineTo(b.x+dx,b.y+dy);g.stroke()};
  if(k==='rough'){each(g=>{style(g);for(let i=0;i<5;i++){const h=stroke.hair[i];g.globalAlpha=.4;line(g,h.x*s*.5,h.y*s*.5,Math.max(.6,s*.09))}});return}
  if(k==='gouache'){each(g=>{style(g);line(g);for(let i=0;i<10;i++){const h=stroke.hair[i];g.globalAlpha=.5;line(g,h.x*w*.9,h.y*w*.9,Math.max(.6,w*.08))}});return}
  if(k.startsWith('pat_')){if(!stroke.pat)stroke.pat=bx.createPattern(tile(k,Math.max(8*S,Math.round(s*.3))),'repeat');each(g=>{style(g);g.strokeStyle=stroke.pat;line(g)});return}
- if(['line','pen','ink','erase','flat','gpen','tech','darken'].includes(k)){each(g=>{style(g);if(k==='flat'){g.lineCap='butt';line(g,0,0,s*1.8);disc(g,b.x,b.y,1)}else line(g)});return}
+ if(['line','pen','ink','erase','flat','gpen','tech','darken','vpen','vtech'].includes(k)){each(g=>{style(g);if(k==='flat'){g.lineCap='butt';line(g,0,0,s*1.8);disc(g,b.x,b.y,1)}else line(g)});return}
  if(k==='dash'){each(g=>{style(g);g.setLineDash([w*3,w*2.5]);g.lineDashOffset=stroke.len;line(g)});stroke.len+=Math.hypot(b.x-a.x,b.y-a.y);return}
  if(k==='double'){const L=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/L*s*.5,ny=(b.x-a.x)/L*s*.5;each(g=>{style(g);const lw=Math.max(.6,s*.22);line(g,nx,ny,lw);line(g,-nx,-ny,lw)});return}
  if(k==='fan'){each(g=>{style(g);for(let i=-5;i<=5;i++){g.globalAlpha=i%2?.5:.9;line(g,i*s*.14,-i*s*.14,Math.max(.6,s*.05))}});return}
@@ -409,9 +415,68 @@ function shape(a,b){
   g.stroke()});
 }
 const isShape=k=>k==='sline'||k==='rect'||k==='oval';
+const isVec=k=>k==='vpen'||k==='vtech';
+function drawVec(g,list){
+ const base=g.getTransform();
+ for(const v of list)for(const t of v.T){
+  g.setTransform(base);g.transform(...t);g.globalAlpha=v.alpha;g.fillStyle=g.strokeStyle=v.color;g.lineCap=g.lineJoin='round';
+  if(v.pts){const path=new Path2D(),dot=([x,y,w])=>{path.moveTo(x+w/2,y);path.arc(x,y,w/2,0,6.2832);path.closePath()};
+   v.pts.forEach((b,i)=>{dot(b);if(!i)return;const a=v.pts[i-1],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);if(!d)return;const nx=-dy/d/2,ny=dx/d/2;
+    path.moveTo(a[0]-nx*a[2],a[1]-ny*a[2]);path.lineTo(b[0]-nx*b[2],b[1]-ny*b[2]);path.lineTo(b[0]+nx*b[2],b[1]+ny*b[2]);path.lineTo(a[0]+nx*a[2],a[1]+ny*a[2]);path.closePath()});
+   g.fill(path)}
+  else{const[x,y,x2,y2]=v.box;g.lineWidth=v.w;g.beginPath();
+   if(v.shape==='sline'){g.moveTo(x,y);g.lineTo(x2,y2)}else if(v.shape==='rect')g.rect(x,y,x2-x,y2-y);else g.ellipse((x+x2)/2,(y+y2)/2,Math.abs(x2-x)/2,Math.abs(y2-y)/2,0,0,7);g.stroke()}
+ }
+ g.setTransform(base);g.globalAlpha=1;
+}
+function rasterize(l){const g=l.c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);drawVec(g,l.vec)}
+const views=new WeakMap();let liveC=null;
+const liveItem=()=>{const s=stroke;return s.pts?{pts:s.pts,T:s.vt,color:s.color,alpha:s.alpha}:{shape:s.kind,box:[s.start.x,s.start.y,s.raw.x,s.raw.y],w:s.size,T:s.vt,color:s.color,alpha:s.alpha}};
+function vecView(l,live){ // digambar ulang pada resolusi layar, jadi tajam di zoom berapa pun
+ const d=devicePixelRatio||1,key=[zoom,ox,oy,view.width,view.height].join();let v=views.get(l.c);
+ const prep=c=>{if(c.width!==view.width||c.height!==view.height){c.width=view.width;c.height=view.height}const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);return g};
+ const world=g=>{g.setTransform(zoom*d,0,0,zoom*d,ox*d,oy*d);g.beginPath();g.rect(0,0,W,H);g.clip()};
+ if(!v||v.key!==key||v.list!==l.vec){v=v||{c:mk(1,1)};const g=prep(v.c);g.save();world(g);drawVec(g,l.vec);g.restore();v.key=key;v.list=l.vec;views.set(l.c,v)}
+ if(!live||stroke.erasing)return v.c;
+ if(!liveC)liveC=mk(1,1);const g=prep(liveC);g.drawImage(v.c,0,0);g.save();world(g);drawVec(g,[liveItem()]);g.restore();return liveC;
+}
+function emptyLayer(l){const d=l.c.getContext('2d').getImageData(0,0,W,H).data;for(let i=3;i<d.length;i+=4)if(d[i])return false;return true}
+function needVector(){
+ const l=layers[act];if(l.vec)return true;
+ const reuse=!l.obj&&!l.ref&&emptyLayer(l);
+ if(!reuse&&layers.length>=MAXL){msg('Layer penuh, hapus salah satu dulu');return false}
+ structural(()=>{if(reuse)layers[act]={...l,vec:[],name:'Vektor '+serial++};else{const n=newLayer();n.vec=[];n.name='Vektor '+(serial-1);layers.splice(act+1,0,n);act++}});
+ msg('Layer vektor siap: garisnya tetap tajam saat di-zoom');return true;
+}
+function eraseVec(p){
+ const l=layers[act],R0=stroke.size/2,near=v=>v.T.some(t=>{const inv=new DOMMatrix(t).inverse(),q=inv.transformPoint(p);
+  const seg=(ax,ay,bx_,by,w)=>{const dx=bx_-ax,dy=by-ay,u=Math.max(0,Math.min(1,((q.x-ax)*dx+(q.y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(q.x-ax-u*dx,q.y-ay-u*dy)<=R0+w/2};
+  if(v.pts)return v.pts.some((b,i)=>{const a=v.pts[i?i-1:0];return seg(a[0],a[1],b[0],b[1],b[2])});
+  const[x,y,x2,y2]=v.box;if(v.shape==='sline')return seg(x,y,x2,y2,v.w);
+  if(v.shape==='rect')return seg(x,y,x2,y,v.w)||seg(x2,y,x2,y2,v.w)||seg(x2,y2,x,y2,v.w)||seg(x,y2,x,y,v.w);
+  const cx=(x+x2)/2,cy=(y+y2)/2,rx=Math.abs(x2-x)/2,ry=Math.abs(y2-y)/2;for(let i=0;i<48;i++){const a=i/48*6.2832,b=(i+1)/48*6.2832;if(seg(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,cx+Math.cos(b)*rx,cy+Math.sin(b)*ry,v.w))return true}return false});
+ const left=l.vec.filter(v=>!near(v));if(left.length!==l.vec.length){l.vec=left;rasterize(l)}
+}
+function endVec(){
+ const s=stroke,l=layers[act];
+ if(s.erasing){stroke=null;if(l.vec!==s.before){push({vl:l.c,a:s.before,b:l.vec})}changed();return}
+ if(!isShape(s.kind)&&Math.hypot(s.raw.x-s.last.x,s.raw.y-s.last.y)>.3/Math.max(1,zoom))curve(s.last,s.sm,{...s.raw,p:s.sm.p});
+ const item=liveItem(),before=l.vec;l.vec=[...before,item];drawVec(l.c.getContext('2d'),[item]);push({vl:l.c,a:before,b:l.vec});stroke=null;remember();changed();
+}
 function start(p){
  const l=layers[act];if(!l.vis)return msg('Layer ini disembunyikan');
- if(l.obj)return msg('Ini layer gambar. Pilih layer kosong, atau tekan Ratakan gambar');
+ {const k=BR[brush][1];
+  if(isVec(k)&&!needVector())return;
+  const v=layers[act];
+  if(v.vec){
+   const erasing=k.startsWith('erase');
+   if(!erasing&&!isVec(k)&&!isShape(k))return msg('Layer vektor tidak bisa untuk kuas ini. Pilih pena Vektor atau layer lain');
+   const sz=size*S,vt=transforms().map(m=>[m.a,m.b,m.c,m.d,m.e,m.f]);
+   stroke={vec:true,erasing,kind:k,b:brush,size:sz,T:[],box:[W,H,0,0],vt,color,alpha,start:p,last:p,sm:p,raw:p,next:0,pts:isVec(k)?[]:null,vw:q=>k==='vtech'?sz:sz*(.4+q*1.2),before:v.vec};
+   if(erasing)eraseVec(p);else if(isVec(k))segment(p,{...p,x:p.x+.01});
+   dirty=true;return}
+ }
+ if(l.obj)return msg('Ini layer gambar. Pilih layer kosong, atau tekan Ratakan layer');
  const k=BR[brush][1];
  if(k==='fill'){floodAll(p);remember();return}
  bx.clearRect(0,0,W,H);
@@ -424,20 +489,20 @@ function start(p){
 let stab=55;
 // Titik mentah dihaluskan, lalu disambung dengan kurva lewat titik tengah (tanpa sudut patah).
 function curve(a,c,b){
- const len=Math.hypot(c.x-a.x,c.y-a.y)+Math.hypot(b.x-c.x,b.y-c.y),st=Math.max(2.5*S,Math.min(9*S,stroke.size*.18)),n=Math.max(1,Math.min(200,Math.ceil(len/st)));
+ const len=Math.hypot(c.x-a.x,c.y-a.y)+Math.hypot(b.x-c.x,b.y-c.y),st=stroke.vec?Math.max(.5,2*S/Math.max(1,zoom)):Math.max(2.5*S,Math.min(9*S,stroke.size*.18)),n=Math.max(1,Math.min(200,Math.ceil(len/st)));
  let prev=a;for(let i=1;i<=n;i++){const t=i/n,u=1-t,q={x:u*u*a.x+2*u*t*c.x+t*t*b.x,y:u*u*a.y+2*u*t*c.y+t*t*b.y,p:u*u*a.p+2*u*t*c.p+t*t*b.p};segment(prev,q);prev=q}
 }
 function smoothTo(p){
  const s=stroke,f=1-stab/100*.85,o=s.sm;
  const n={x:o.x+(p.x-o.x)*f,y:o.y+(p.y-o.y)*f,p:o.p+(p.p-o.p)*.25};
- if(Math.hypot(n.x-o.x,n.y-o.y)<.6*S)return;
+ if(Math.hypot(n.x-o.x,n.y-o.y)<.6*S/Math.max(1,zoom))return;
  const mid={x:(o.x+n.x)/2,y:(o.y+n.y)/2,p:(o.p+n.p)/2};
  curve(s.last,o,mid);s.sm=n;s.last=mid;
 }
 function moveStroke(p){
  if(!stroke)return;
  stroke.raw=p;
- if(isShape(stroke.kind))shape(stroke.start,p);else smoothTo(p);
+ if(stroke.erasing)eraseVec(p);else if(isShape(stroke.kind)){if(!stroke.vec)shape(stroke.start,p)}else smoothTo(p);
  dirty=true;
 }
 function withStroke(g,src){g.clearRect(0,0,W,H);g.drawImage(src,0,0);g.save();g.globalAlpha=stroke.alpha;g.globalCompositeOperation=modeOf(stroke.kind);g.drawImage(buf,0,0);g.restore()}
@@ -447,13 +512,14 @@ function commit(layer,box,paint){
  const g=layer.getContext('2d'),a=g.getImageData(x,y,w,h);paint(g);push({layer,x,y,a,b:g.getImageData(x,y,w,h)});
 }
 function end(){
- if(!stroke)return;const s=stroke,c=layers[act].c;
+ if(!stroke)return;if(stroke.vec)return endVec();const s=stroke,c=layers[act].c;
  if(!isShape(s.kind)&&Math.hypot(s.raw.x-s.last.x,s.raw.y-s.last.y)>.5)curve(s.last,s.sm,{...s.raw,p:s.sm.p});
  if(s.bak){commitFrom(c,s.bak,s.box);stroke=null;changed();return}
  commit(c,s.box,g=>{g.save();g.globalAlpha=s.alpha;g.globalCompositeOperation=modeOf(s.kind);g.drawImage(buf,0,0);g.restore()});
  stroke=null;if(!isErase(s.kind))remember();changed();
 }
-function cancel(){if(stroke&&stroke.bak){const g=layers[act].c.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(stroke.bak,0,0)}stroke=null;dirty=true}
+function cancel(){if(stroke&&stroke.erasing){layers[act].vec=stroke.before;rasterize(layers[act])}
+ if(stroke&&stroke.bak){const g=layers[act].c.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(stroke.bak,0,0)}stroke=null;dirty=true}
 function commitFrom(layer,bak,box){
  const x=Math.max(0,Math.floor(box[0])),y=Math.max(0,Math.floor(box[1])),w=Math.min(W,Math.ceil(box[2]))-x,h=Math.min(H,Math.ceil(box[3]))-y;
  if(w<1||h<1)return;push({layer,x,y,a:bak.getContext('2d').getImageData(x,y,w,h),b:layer.getContext('2d').getImageData(x,y,w,h)});
@@ -496,8 +562,10 @@ function frame(){
   const direct=layers.every(l=>l.blend==='source-over'),og=direct?vx:tx;
   if(!direct)tx.clearRect(0,0,W,H);
   layers.forEach((l,i)=>{if(!l.vis||(placing&&placing.layer===l))return;let src=l.c;
-   const live=stroke&&i===act,simple=live&&direct&&l.op===1&&modeOf(stroke.kind)==='source-over';
-   if(live&&!simple){withStroke(scratch.getContext('2d'),l.c);src=scratch}
+   const live=stroke&&i===act;
+   if(l.vec&&direct){vx.save();vx.setTransform(1,0,0,1,0,0);vx.globalAlpha=l.op;vx.drawImage(vecView(l,live),0,0);vx.restore();return}
+   const simple=live&&direct&&l.op===1&&modeOf(stroke.kind)==='source-over';
+   if(live&&!simple){const sg=scratch.getContext('2d');if(stroke.vec){sg.clearRect(0,0,W,H);sg.drawImage(l.c,0,0);if(!stroke.erasing)drawVec(sg,[liveItem()])}else withStroke(sg,l.c);src=scratch}
    og.save();og.globalAlpha=l.op;og.globalCompositeOperation=l.blend;og.drawImage(src,0,0);
    if(simple){og.globalAlpha=stroke.alpha;og.drawImage(buf,0,0)}og.restore()});
   if(!direct)vx.drawImage(tmp,0,0);
@@ -534,7 +602,7 @@ view.onpointermove=e=>{
  if(e.pointerId===drawId){for(const c of(e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]))moveStroke(pos(c));return}
  if(!touches.has(e.pointerId))return;touches.set(e.pointerId,sc(e));
  if(!gest)return;
- if(touches.size>=2){const n=two(),z=Math.min(8,Math.max(.1,zoom*n.d/(gest.d||n.d))),k=z/zoom;ox=n.x-(gest.x-ox)*k;oy=n.y-(gest.y-oy)*k;zoom=z;gest=n;dirty=true}
+ if(touches.size>=2){const n=two(),z=Math.min(24,Math.max(.1,zoom*n.d/(gest.d||n.d))),k=z/zoom;ox=n.x-(gest.x-ox)*k;oy=n.y-(gest.y-oy)*k;zoom=z;gest=n;dirty=true}
  else if(!fingerDraw){const n=sc(e);ox+=n.x-gest.x;oy+=n.y-gest.y;gest=n;dirty=true}
 };
 view.onpointerup=view.onpointercancel=e=>{
@@ -604,6 +672,7 @@ function beginPlace(trace){
 }
 function editLayer(){
  const l=layers[act];let o=l.obj,keep=!!o;
+ if(l.vec)return msg('Layer vektor: tekan Ratakan dulu bila ingin diubah ukurannya');
  if(!o){ // layer biasa: ambil bagian yang berisi
   const d=l.c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>=y1)y1=y+1}
@@ -639,7 +708,7 @@ function placeMove(e){const old=pts.get(e.pointerId);if(!old)return;const before
   placing.k=clampK(placing,placing.k*d(after)/d(before))}
  syncPlace()}
 $('lEdit').onclick=editLayer;
-$('lFlat').onclick=()=>{if(!layers[act].obj)return msg('Layer ini bukan gambar');structural(()=>{layers[act]={...layers[act],obj:undefined}});msg('Gambar diratakan, sekarang bisa dicoret atau dihapus')};
+$('lFlat').onclick=()=>{if(!layers[act].obj&&!layers[act].vec)return msg('Layer ini tidak perlu diratakan');structural(()=>{layers[act]={...layers[act],obj:undefined,vec:undefined}});msg('Layer diratakan menjadi piksel')};
 $('aPlace').onclick=()=>beginPlace(false);
 $('aTrace').onclick=()=>beginPlace(true);
 $('lRef').onclick=()=>structural(()=>{layers[act]={...layers[act],ref:!layers[act].ref}});
@@ -685,7 +754,8 @@ async function changeRes(w){
  if(w===W||placing)return;if(layers.length>RES[w][1])return msg(`Maksimal ${RES[w][1]} layer di kualitas ini. Gabung atau hapus dulu`);
  if(!await ask('Ganti ketajaman kanvas?','Riwayat Urungkan akan dikosongkan. Goresan lama tidak menjadi lebih tajam.','Ganti'))return;
  const f=w/W;cancel();useSize(w);
- layers=layers.map(l=>{if(l.obj){const o={...l.obj,x:l.obj.x*f,y:l.obj.y*f,k:l.obj.k*f,base:l.obj.base*f};return{...l,obj:o,c:renderObj(o)}}
+ layers=layers.map(l=>{if(l.vec){const n={...l,c:mk(W,H),vec:l.vec.map(v=>({...v,pts:v.pts&&v.pts.map(q=>q.map(x=>x*f)),box:v.box&&v.box.map(x=>x*f),w:v.w&&v.w*f,T:v.T.map(t=>[t[0],t[1],t[2],t[3],t[4]*f,t[5]*f])}))};rasterize(n);return n}
+  if(l.obj){const o={...l.obj,x:l.obj.x*f,y:l.obj.y*f,k:l.obj.k*f,base:l.obj.base*f};return{...l,obj:o,c:renderObj(o)}}
   const c=mk(W,H),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(l.c,0,0,W,H);return{...l,c}});
  undoS=[];redoS=[];drawPaper();fit();changed();
 }
@@ -741,24 +811,49 @@ $('alpha').oninput=e=>{alpha=e.target.value/100;$('alphaV').textContent=e.target
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;$('bFit').onclick=fit;
 function setFinger(v){fingerDraw=v;$('bFinger').classList.toggle('on',v)}
 $('bFinger').onclick=()=>{view.penSeen=true;setFinger(!fingerDraw)};
-$('bSave').onclick=()=>{const c=mk(W,H),g=c.getContext('2d');g.drawImage(paperC,0,0);tx.clearRect(0,0,W,H);composite(tx,true);g.drawImage(tmp,0,0);dirty=true;
+$('ePng').onclick=()=>{closePanels();const c=mk(W,H),g=c.getContext('2d');g.drawImage(paperC,0,0);tx.clearRect(0,0,W,H);composite(tx,true);g.drawImage(tmp,0,0);dirty=true;
  const url=c.toDataURL('image/png'),name='sketcy-'+Date.now()+'.png';
  if(window.Android)msg(Android.savePng(url,name)?'Tersimpan di Galeri (Pictures/Sketcy)':'Gagal menyimpan');
  else{const a=document.createElement('a');a.href=url;a.download=name;a.click()}};
 $('bNew').onclick=async()=>{if(!await ask('Mulai gambar baru?','Semua layer akan dihapus. Simpan PNG dulu kalau gambarnya masih diperlukan.','Hapus & mulai',true))return;serial=1;structural(()=>{layers=[newLayer()];act=0})};
 
+/* ---------- ekspor SVG ---------- */
+function svgItem(v){
+ const n=x=>+x.toFixed(2),col=v.color,op=n(v.alpha);let body;
+ if(v.pts){const w=v.pts[0][2];
+  if(v.pts.every(q=>q[2]===w)){const d='M'+v.pts.map(q=>q[0]+' '+q[1]).join('L');body=t=>`<path${t} d="${d}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  else{let d='';v.pts.forEach((b,i)=>{const r=n(b[2]/2);d+=`M${n(b[0]+r)} ${b[1]}A${r} ${r} 0 1 1 ${n(b[0]-r)} ${b[1]}A${r} ${r} 0 1 1 ${n(b[0]+r)} ${b[1]}Z`;if(!i)return;
+    const a=v.pts[i-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(!l)return;const x=-dy/l/2,y=dx/l/2;
+    d+=`M${n(a[0]-x*a[2])} ${n(a[1]-y*a[2])}L${n(b[0]-x*b[2])} ${n(b[1]-y*b[2])}L${n(b[0]+x*b[2])} ${n(b[1]+y*b[2])}L${n(a[0]+x*a[2])} ${n(a[1]+y*a[2])}Z`});
+   body=t=>`<path${t} d="${d}" fill="${col}" fill-opacity="${op}"/>`}}
+ else{const[x,y,x2,y2]=v.box,st=`fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${n(v.w)}" stroke-linecap="round" stroke-linejoin="round"`;
+  body=t=>v.shape==='sline'?`<line${t} x1="${n(x)}" y1="${n(y)}" x2="${n(x2)}" y2="${n(y2)}" ${st}/>`:v.shape==='rect'?`<rect${t} x="${n(Math.min(x,x2))}" y="${n(Math.min(y,y2))}" width="${n(Math.abs(x2-x))}" height="${n(Math.abs(y2-y))}" ${st}/>`:`<ellipse${t} cx="${n((x+x2)/2)}" cy="${n((y+y2)/2)}" rx="${n(Math.abs(x2-x)/2)}" ry="${n(Math.abs(y2-y)/2)}" ${st}/>`}
+ return v.T.map(m=>body(m.join()==='1,0,0,1,0,0'?'':` transform="matrix(${m.map(x=>+x.toFixed(6)).join(' ')})"`)).join('\n');
+}
+function buildSvg(){
+ const img=c=>`<image width="${W}" height="${H}" xlink:href="${c.toDataURL('image/png')}"/>`,[,bg,tex]=PAPERS[paper],out=[];
+ if(bg)out.push(tex?img(paperC):`<rect width="${W}" height="${H}" fill="${bg}"/>`);
+ for(const l of layers){if(!l.vis||l.ref||(!l.vec&&emptyLayer(l)))continue;
+  const blend=l.blend==='source-over'?'':` style="mix-blend-mode:${l.blend}"`;
+  out.push(`<g opacity="${l.op}"${blend}>\n${l.vec?l.vec.map(svgItem).join('\n'):img(l.c)}\n</g>`)}
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n<clipPath id="k"><rect width="${W}" height="${H}"/></clipPath>\n<g clip-path="url(#k)">\n${out.join('\n')}\n</g>\n</svg>\n`;
+}
+$('eSvg').onclick=()=>{closePanels();const text=buildSvg(),name='sketcy-'+Date.now()+'.svg';
+ if(window.Android)msg(Android.saveSvg(text,name)?'SVG tersimpan di Download/Sketcy':'Gagal menyimpan SVG');
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));a.download=name;a.click()}};
+
 /* ---------- simpan otomatis ---------- */
 let db=null,saveT=0;
 function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(save,1500)}
 async function save(){if(!db)return;if(stroke&&!document.hidden)return scheduleSave();
- const ls=[];for(const l of layers)ls.push({obj:l.obj&&{...l.obj,img:await new Promise(r=>l.obj.img.toBlob(r))},ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name,blob:await new Promise(r=>l.c.toBlob(r))});
+ const ls=[];for(const l of layers)ls.push({vec:l.vec,obj:l.obj&&{...l.obj,img:await new Promise(r=>l.obj.img.toBlob(r))},ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name,blob:await new Promise(r=>l.c.toBlob(r))});
  db.transaction('s','readwrite').objectStore('s').put({ls,act,paper,serial,w:W},'now')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 async function load(){
  try{db=await new Promise((ok,no)=>{const q=indexedDB.open('studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=no});
   const d=await new Promise(ok=>{const q=db.transaction('s').objectStore('s').get('now');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});
   if(d){useSize(d.w||2048);const out=[];for(const l of d.ls){const c=mk(W,H);c.getContext('2d').drawImage(await createImageBitmap(l.blob),0,0);let obj;if(l.obj){const bm=await createImageBitmap(l.obj.img),img=mk(bm.width,bm.height);img.getContext('2d').drawImage(bm,0,0);obj={...l.obj,img}}
-    out.push({c,obj,ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name})}
+    out.push({c,vec:l.vec,obj,ref:l.ref,vis:l.vis,op:l.op,blend:l.blend,name:l.name})}
    layers=out;act=d.act;paper=d.paper;serial=d.serial}
  }catch(e){msg('Simpan otomatis tidak aktif')}
 }
